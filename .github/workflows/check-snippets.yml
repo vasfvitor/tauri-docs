@@ -75,15 +75,34 @@ jobs:
           fi
           echo "Rust blocks to check: $blocks"
           echo "blocks=$blocks" >> "$GITHUB_OUTPUT"
+          echo "image=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
 
       - run: git submodule update --init packages/tauri packages/plugins-workspace
         if: steps.scope.outputs.blocks != '0'
 
+      # the package mirror of the runners is slow at times, so the downloaded packages are cached
+      - uses: actions/cache/restore@v4
+        id: apt
+        if: steps.scope.outputs.blocks != '0'
+        with:
+          path: ~/apt-archives/*.deb
+          key: apt-${{ steps.scope.outputs.image }}
+          restore-keys: apt-
+
       - name: Install Linux dependencies
         if: steps.scope.outputs.blocks != '0'
         run: |
+          mkdir -p ~/apt-archives/partial
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev
+          sudo apt-get install -y -o Dir::Cache::Archives="$HOME/apt-archives" libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev
+          # drop the packages of older versions, they would pile up in the cache
+          sudo apt-get autoclean -o Dir::Cache::Archives="$HOME/apt-archives"
+
+      - uses: actions/cache/save@v4
+        if: steps.scope.outputs.blocks != '0' && github.ref == 'refs/heads/v2' && steps.apt.outputs.cache-hit != 'true'
+        with:
+          path: ~/apt-archives/*.deb
+          key: apt-${{ steps.scope.outputs.image }}
 
       - uses: dtolnay/rust-toolchain@stable
         if: steps.scope.outputs.blocks != '0'
