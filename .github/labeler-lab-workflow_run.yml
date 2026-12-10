@@ -1,0 +1,3 @@
+'lab: workflow_run':
+  - changed-files:
+      - any-glob-to-any-file: '**'

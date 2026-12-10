@@ -1,0 +1,16 @@
+name: 'Lab: collect the pull request number'
+
+on:
+  pull_request:
+
+permissions: {}
+
+jobs:
+  collect:
+    runs-on: ubuntu-slim
+    steps:
+      - run: echo "${{ github.event.pull_request.number }}" > pr-number
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pr-number
+          path: pr-number

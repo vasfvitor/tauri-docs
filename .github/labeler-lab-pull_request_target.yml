@@ -1,0 +1,3 @@
+'lab: pull_request_target':
+  - changed-files:
+      - any-glob-to-any-file: '**'

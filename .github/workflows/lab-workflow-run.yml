@@ -1,0 +1,30 @@
+name: 'Lab: label on workflow_run'
+
+on:
+  workflow_run:
+    workflows: ['Lab: collect the pull request number']
+    types: [completed]
+
+permissions:
+  actions: read
+  contents: read
+  pull-requests: write
+  issues: write
+
+jobs:
+  label:
+    runs-on: ubuntu-slim
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: pr-number
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+      # the artifact comes from the pull request run, so keep only digits
+      - id: pr
+        run: echo "number=$(tr -cd 0-9 < pr-number)" >> "$GITHUB_OUTPUT"
+      - run: echo "pr ${{ steps.pr.outputs.number }}, head ${{ github.event.workflow_run.head_repository.full_name }}"
+      - uses: actions/labeler@v6
+        with:
+          configuration-path: .github/labeler-lab-workflow_run.yml
+          pr-number: ${{ steps.pr.outputs.number }}
